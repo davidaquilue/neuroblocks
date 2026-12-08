@@ -105,7 +105,49 @@ def test_pet_conventions(pet_root):
 def test_pet_conventions_desc_must_match_exactly(pet_root):
     # The files have a desc entity: without desc, nothing matches
     loader = PETParcellatedLoader(pet_root, "Schaefer100", naming="conventions")
-    assert loader.get_parcellated_data() == {}
+    with pytest.warns(UserWarning, match="No files"):
+        assert loader.get_parcellated_data() == {}
+
+
+def test_default_naming_is_conventions(pet_root, tmp_path):
+    loader = PETParcellatedLoader(
+        pet_root, "Schaefer100", in_centiloid=True, desc="pvc"
+    )
+    assert sorted(loader.get_parcellated_data_in_simple_dict()) == ["A", "B"]
+    entities = {
+        "sub": "A",
+        "ses": "M00",
+        "task": "rest",
+        "atlas": "Schaefer100",
+        "desc": "denoisedbp",
+        "meas": "timeseries",
+    }
+    save_entities(tmp_path / "bold", "func", entities, np.ones((50, 100)))
+    loader = BOLDParcellatedLoader(tmp_path / "bold", "Schaefer100", desc="denoisedbp")
+    assert list(loader.get_parcellated_data_in_simple_dict()) == ["A"]
+
+    entities = {
+        "sub": "A",
+        "ses": "M00",
+        "atlas": "Schaefer100",
+        "tpl": "all",
+        "meas": "GMV",
+    }
+    save_entities(tmp_path / "vbm", "anat", entities, np.ones(100))
+    loader = GMVParcellatedLoader(["all"], tmp_path / "vbm", "Schaefer100")
+    assert list(loader.get_parcellated_data_in_simple_dict()) == ["A"]
+
+
+def test_legacy_names_read_with_conventions_warn(tmp_path):
+    save(
+        tmp_path,
+        "sub-A/ses-M00/func",
+        "sub-A_ses-M00_task-rest_bold_Schaefer100.npy",
+        np.ones((50, 100)),
+    )
+    loader = BOLDParcellatedLoader(tmp_path, "Schaefer100", desc="denoisedbp")
+    with pytest.warns(UserWarning, match="No files"):
+        assert loader.get_parcellated_data_in_simple_dict() == {}
 
 
 def test_bold_conventions(tmp_path):
@@ -166,11 +208,13 @@ def test_invalid_naming(tmp_path):
         PETParcellatedLoader(tmp_path, "Schaefer100", naming="new")
 
 
-# Legacy names (default naming): behaviour unchanged
+# Legacy names (naming="legacy"): behaviour unchanged
 
 
 def test_pet_legacy(pet_root):
-    loader = PETParcellatedLoader(pet_root, "Schaefer100", in_centiloid=True)
+    loader = PETParcellatedLoader(
+        pet_root, "Schaefer100", in_centiloid=True, naming="legacy"
+    )
     simple = loader.get_parcellated_data_in_simple_dict()
     assert list(simple) == ["A"]  # only the legacy file
     assert simple["A"]["18FAV45"][0] == 0
@@ -183,7 +227,7 @@ def test_bold_legacy(tmp_path):
         "sub-A_ses-M00_task-rest_bold_Schaefer100.npy",
         np.ones((50, 100)),
     )
-    loader = BOLDParcellatedLoader(tmp_path, "Schaefer100")
+    loader = BOLDParcellatedLoader(tmp_path, "Schaefer100", naming="legacy")
     assert loader.get_parcellated_data_in_simple_dict()["A"]["M00"].shape == (50, 100)
 
 
@@ -202,10 +246,10 @@ def test_gmv_legacy(tmp_path):
             np.full(100, 2.0),
         )
     templates = ["template_all", "template_CN (Ab+)"]
-    loader = GMVParcellatedLoader(templates, tmp_path, "Schaefer100")
+    loader = GMVParcellatedLoader(templates, tmp_path, "Schaefer100", naming="legacy")
     assert sorted(loader.get_parcellated_data_in_simple_dict()) == ["A", "B"]
 
     loader = GMVParcellatedLoader(
-        templates, tmp_path, "Schaefer100", load_atrophy_rates=True
+        templates, tmp_path, "Schaefer100", load_atrophy_rates=True, naming="legacy"
     )
     assert loader.get_parcellated_data_in_simple_dict()["B"]["avg"][0] == 2.0

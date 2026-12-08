@@ -14,7 +14,7 @@ Participants tables and file names (`naming.py`) following the
 [neuroimaging data conventions](../docs/neuroimaging_data_conventions.md).
 
 ### `derivatives`
-Provenance, status and renaming helpers for the derivative folders of the
+Provenance and status helpers for the derivative folders of the
 preprocessing pipelines (see `derivatives/readme.md`).
 
 ### `feature_extraction`

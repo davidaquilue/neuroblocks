@@ -68,7 +68,7 @@ flowchart LR
             cfg["`**datasets/name/config**
             inclusion rules, atlases`"]
             build["`**build_release.py**
-            status, inclusion, renaming,
+            status, inclusion, copy,
             tables, docs, validation`"]
             cfg --> build
         end
@@ -106,18 +106,9 @@ The contract that these helpers implement is described in
   (sorted, canonical column order) or raises `ValueError` listing the offending
   rows.
 
-### `renaming.py`
-- `apply_renaming(root_dir, mapping, dry_run=True, log_name="renaming_log.tsv")`:
-  renames files from a list of `(old_path, new_path)` pairs relative to
-  `root_dir`. By default it only does a dry run. Every rename is logged with the
-  sha256 of the file. It is idempotent, and on any conflict it raises before
-  renaming anything. Used by the migration scripts of each pipeline repository.
-- `plan_renaming(root_dir, mapping)`: the plan only (what the dry run returns).
-
 Technical details
 ---------------------------
 - Only the Python standard library, `numpy` and `pandas` are used.
 - Nothing in this subpackage is dataset-specific: dataset paths, names and rules
   live in the pipelines and in `dataset-releases`.
-- Tests: `tests/test_provenance.py`, `tests/test_status.py`,
-  `tests/test_renaming.py`.
+- Tests: `tests/test_provenance.py`, `tests/test_status.py`.

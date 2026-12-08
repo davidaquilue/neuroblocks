@@ -110,10 +110,12 @@ class FlexibleBIDSLoader:
         """
         Scan a directory recursively and extract matching file info.
         """
+        n_matches = 0
         for file in self.dir_to_load.rglob("*"):
             match = self.pattern.search(file.name)
             if not match:
                 continue
+            n_matches += 1
 
             info = match.groupdict()
             # Pseudocode inside your _scan method after matching:
@@ -134,6 +136,13 @@ class FlexibleBIDSLoader:
             else:
                 # store as usual
                 self.data[sub][ses][modality] = {"path": str(file)}
+
+        if n_matches == 0:  # e.g. renamed files read with the wrong naming
+            warnings.warn(
+                f"No files in {self.dir_to_load} match the pattern "
+                f"{self.pattern.pattern}",
+                stacklevel=3,
+            )
 
     def get_paths(self):
         """

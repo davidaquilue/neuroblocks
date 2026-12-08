@@ -1,6 +1,6 @@
 # Neuroimaging Data Conventions
 
-Version 0.1 (2026-12-07)
+Version 0.2 (2026-12-08)
 
 Shared conventions for describing neuroimaging outputs. They apply to:
 
@@ -63,7 +63,7 @@ flowchart LR
             cfg["`**datasets/name/config**
             inclusion rules, atlases`"]
             build["`**build_release.py**
-            status, inclusion, renaming,
+            status, inclusion, copy,
             tables, docs, validation`"]
             cfg --> build
         end
@@ -79,15 +79,17 @@ flowchart LR
     style MAIN fill:none,stroke:none
 ```
 
-Scope of version 0.1:
+Scope of version 0.2:
 
 - **DONE IN THIS VERSION** for the fMRI and PET pipelines: the derivative folder 
   contract
   (section 3): `dataset_description.json`, `parameters.json` and `status.tsv`.
 - **Required for new code** and for the dataset releases: names and variants
   (section 2), arrays and tables (sections 4-5), variants in releases (6.1).
-- **Existing outputs keep their current names**; the dataset release builder
-  renames them. Pipelines adopt the names when they are next refactored.
+- **Existing derivatives are renamed in place** to the names of section 2, by a
+  migration script in each pipeline repository. Pipelines
+  write the new names from then on, and the `neuroblocks` loaders read them by
+  default (7.3).
 
 Words in capitals (MUST, SHOULD, MAY) follow their usual meaning in standards.
 
@@ -408,10 +410,6 @@ STATUS_VALUES = ("ok", "failed", "excluded", "missing")
 write_status(derivative_dir, status_df, column_descriptions=None) -> pd.DataFrame
 read_status(derivative_dir) -> pd.DataFrame
 validate_status(status_df) -> pd.DataFrame
-
-apply_renaming(root_dir, mapping, dry_run=True,
-               log_name="renaming_log.tsv") -> pd.DataFrame
-plan_renaming(root_dir, mapping) -> pd.DataFrame
 ```
 
 `write_dataset_description` writes `dataset_description.json` (3.1) and
@@ -434,7 +432,7 @@ plan_renaming(root_dir, mapping) -> pd.DataFrame
 
 - the required columns;
 - `sub-`/`ses-` prefixes and alphanumeric labels;
-- non-empty, alphanumeric entity values (`task`, `trc`, `tpl`);
+- non-empty, alphanumeric entity values (`task`, `trc`);
 - `status` values;
 - a non-empty `reason` when `status` is not `ok`;
 - no tabs or line breaks in text values;
@@ -445,22 +443,6 @@ Rows are sorted by the unit key. Columns are ordered as `participant_id`,
 `session_id`, entity columns, `status`, `reason`, then the extra columns. Missing
 values are written as `n/a`. Extra columns not described in `column_descriptions`
 trigger a warning. `read_status` reads the table back and validates it again.
-
-`apply_renaming` is used by the per-pipeline migration scripts to give existing
-outputs the names of section 2. `mapping` is an iterable of
-`(old_path, new_path)` pairs (or a dict) relative to `root_dir`.
-
-- With `dry_run=True` (the default), it only prints and returns the plan.
-- Otherwise it renames the files and appends `old_path`, `new_path`, `sha256` and
-  `date` to `root_dir/log_name`.
-- It is idempotent: pairs whose source is gone and whose target exists are
-  skipped.
-- If there is a problem, it raises before renaming anything. Problems are a
-  source not found, a target that exists with a different content, two sources
-  mapping to the same target, one source mapping to several targets, chained
-  renames, and paths outside `root_dir`.
-- A target that exists with the same content is skipped and its source is left in
-  place. Empty old folders are not removed.
 
 Typical end of a pipeline run:
 
@@ -484,35 +466,50 @@ write_status(                      # validates and writes status.tsv (+ status.j
 )
 ```
 
-Migration of existing outputs (in the pipeline repository):
+### 7.3 Loaders: `neuroblocks.data_loading`
 
 ```python
-from neuroblocks.derivatives import apply_renaming
+conventions_pattern(entities, capture=(), extension=".npy") -> str
 
-mapping = [(old, new) for old, new in ...]          # built by the pipeline
-apply_renaming(derivative_dir, mapping)              # dry run: check the plan
-apply_renaming(derivative_dir, mapping, dry_run=False)
+PETParcellatedLoader(dir_to_load, parcellation_str, in_centiloid=False,
+                     subset_participants=None, naming="conventions", desc=None)
+BOLDParcellatedLoader(dir_to_load, parcellation_str, subset_participants=None,
+                      naming="conventions", desc=None)
+GMVParcellatedLoader(template_names, templates_root_dir, parcellation_str,
+                     subset_participants=None, load_atrophy_rates=False,
+                     naming="conventions")
 ```
 
-### 7.3 Loaders (planned)
+Since `neuroblocks` 1.0.0 the parcellated data loaders read the names of section 2
+by default (`naming="conventions"`):
 
-The parcellated data loaders in `neuroblocks.data_loading` still match the old
-positional names. When they read names following section 2:
+| Loader | Matched names |
+|---|---|
+| PET | `sub-X_ses-Y_trc-Z_atlas-<parcellation_str>[_desc-<desc>]_meas-<CL\|SUVR>.npy` |
+| BOLD | `sub-X_ses-Y_task-rest_atlas-<parcellation_str>[_desc-<desc>]_meas-timeseries.npy` |
+| GMV | `sub-X_ses-Y_atlas-<parcellation_str>_tpl-<one of template_names>_meas-<GMV\|GMVAPC>.npy` |
 
-- they select files by entities (`atlas`, `trc`, `tpl`, `desc`, `meas`...), parsed
-  with `parse_name`;
-- the selection MUST identify one file per unit: if several variants match
-  (e.g. `desc-pvc` and `desc-nopvc` when `desc` is not given), the loader raises an
-  error instead of picking one;
-- the old names remain readable through a legacy mode until the next MAJOR
-  version.
+- Files are selected with the regex built by `conventions_pattern`, which matches
+  the given entities **exactly**. A variant entity must therefore be given
+  whenever the files have it (e.g. `desc="pvc"`), and a selection never matches
+  two variants of the same unit (2.3).
+- For GMV, the whole `templates_root_dir` is scanned, as the template is read
+  from `tpl`. Each participant/session should belong to only one of the requested
+  `template_names`; otherwise only one of its files is kept.
+- A warning is issued when a scan matches no files (e.g. a missing `desc`, or
+  derivatives read with the wrong naming).
+- Derivatives that have not been renamed are read with `naming="legacy"` (the old
+  positional names). The loaded data has the same structure in both modes.
 
 ---
 
 ## Changes
 
+- 0.2 (2026-12-08): existing derivatives are renamed in place by a migration
+  script in each pipeline repository (no renaming helper in `neuroblocks`), and
+  the loaders read the new names by default since `neuroblocks` 1.0.0 (scope,
+  7.3).
 - 0.1 (2026-12-07): first draft. Section 7 describes the implemented API; the
   status unit key is made explicit (3.3). Variants: naming (2.3), status (3.3),
-  sidecars (4), releases (6.1) and planned loader behaviour (7.3). Missing
-  values: never filled, explained in sidecars (4), counted and handled per
-  variant in releases (6.1).
+  sidecars (4), releases (6.1) and loaders (7.3). Missing values: never filled,
+  explained in sidecars (4), counted and handled per variant in releases (6.1).

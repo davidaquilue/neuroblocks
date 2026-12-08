@@ -19,9 +19,8 @@ Contents
 `PETParcellatedLoader`, `BOLDParcellatedLoader` and `GMVParcellatedLoader` load
 parcellated `.npy` data. Each takes a `naming` argument:
 
-- `naming="legacy"` (default): old positional names, e.g.
-  `sub-X_ses-Y_task-rest_bold_Schaefer400.npy`.
-- `naming="conventions"`: key-value names, matched with `conventions_pattern`:
+- `naming="conventions"` (default since neuroblocks 1.0.0): key-value names, matched
+  with `conventions_pattern`:
 
 | Loader | Matched names |
 |---|---|
@@ -33,6 +32,13 @@ Entities are matched exactly: if the files have a `desc` entity, `desc` must be
 given (e.g. `desc="pvc"`), otherwise nothing is loaded. For GMV, the whole
 `templates_root_dir` is scanned, as the template is read from the `tpl` entity.
 
+- `naming="legacy"`: old positional names, e.g.
+  `sub-X_ses-Y_task-rest_bold_Schaefer400.npy`, for derivatives that have not been
+  renamed.
+
+If no file matches, a warning is issued (e.g. renamed derivatives read with
+`naming="legacy"`, or a missing `desc`).
+
 The loaded data has the same structure in both modes. Session keys are the labels
 without prefix (`M00`; `longitudinal` instead of `avg` for GMVAPC).
 
@@ -43,8 +49,6 @@ loader = BOLDParcellatedLoader(derivative_dir, "Schaefer400",
                                naming="conventions", desc="denoisedbp")
 bold = loader.get_parcellated_data_in_simple_dict()
 ```
-
-`legacy` stays the default until the next MAJOR version of neuroblocks.
 
 ### `eeg_loaders.py`
 EEG data loaders (out of the scope of the neuroimaging data conventions).

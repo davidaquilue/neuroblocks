@@ -1,8 +1,9 @@
 """
 Functions to load parcellated data from ADNI.
 
-Every loader reads the old positional file names (naming="legacy", default) or the
-key-value names of docs/neuroimaging_data_conventions.md (naming="conventions").
+Every loader reads the key-value names of docs/neuroimaging_data_conventions.md
+(naming="conventions", default) or the old positional file names
+(naming="legacy", for derivatives that have not been renamed).
 """
 
 import re
@@ -29,8 +30,9 @@ class PETParcellatedLoader(FlexibleBIDSLoader):
         If True, expects filenames with "_CL.npy" suffix.
     :param subset_participants (list or None): Optional list of participant IDs to limit
         the data loading to a subset.
-    :param naming (str): "legacy" (sub-X_ses-Y_trc-Z_pet_<parcellation>[_CL].npy) or
-        "conventions" (sub-X_ses-Y_trc-Z_atlas-<parcellation>[_desc-<desc>]_meas-<CL|SUVR>.npy).
+    :param naming (str): "conventions" (default,
+        sub-X_ses-Y_trc-Z_atlas-<parcellation>[_desc-<desc>]_meas-<CL|SUVR>.npy) or
+        "legacy" (sub-X_ses-Y_trc-Z_pet_<parcellation>[_CL].npy).
     :param desc (str or None): Only for naming="conventions": processing variant (e.g.
         'pvc'). Must be given if the files have a desc entity.
     """
@@ -41,7 +43,7 @@ class PETParcellatedLoader(FlexibleBIDSLoader):
         parcellation_str,
         in_centiloid=False,
         subset_participants=None,
-        naming="legacy",
+        naming="conventions",
         desc=None,
     ):
         super().__init__(dir_to_load, subset_participants=subset_participants)
@@ -125,8 +127,9 @@ class BOLDParcellatedLoader(FlexibleBIDSLoader):
         used in preprocessing (e.g., 'AAL', 'Schaefer').
     :param subset_participants (list or None): Optional list of participant IDs to limit
         the data loading to a subset.
-    :param naming (str): "legacy" (sub-X_ses-Y_task-rest_bold_<parcellation>.npy) or
-        "conventions" (sub-X_ses-Y_task-rest_atlas-<parcellation>[_desc-<desc>]_meas-timeseries.npy).
+    :param naming (str): "conventions" (default,
+        sub-X_ses-Y_task-rest_atlas-<parcellation>[_desc-<desc>]_meas-timeseries.npy)
+        or "legacy" (sub-X_ses-Y_task-rest_bold_<parcellation>.npy).
     :param desc (str or None): Only for naming="conventions": processing variant (e.g.
         'denoisedbp'). Must be given if the files have a desc entity.
     """
@@ -136,7 +139,7 @@ class BOLDParcellatedLoader(FlexibleBIDSLoader):
         dir_to_load,
         parcellation_str,
         subset_participants=None,
-        naming="legacy",
+        naming="conventions",
         desc=None,
     ):
         super().__init__(dir_to_load, subset_participants=subset_participants)
@@ -237,8 +240,9 @@ class GMVParcellatedLoader(FlexibleBIDSLoader):
     :param load_atrophy_rates (bool): Whether to load the atrophy rates (Gray
     Matter Volume Annualized Percentage Change, GMvolAPC). Only one per individual,
     in ses-avg (ses-longitudinal with naming="conventions").
-    :param naming (str): "legacy" (sub-X_ses-Y_GMvol[APC]_<parcellation>.npy) or
-        "conventions" (sub-X_ses-Y_atlas-<parcellation>_tpl-<template>_meas-<GMV|GMVAPC>.npy).
+    :param naming (str): "conventions" (default,
+        sub-X_ses-Y_atlas-<parcellation>_tpl-<template>_meas-<GMV|GMVAPC>.npy) or
+        "legacy" (sub-X_ses-Y_GMvol[APC]_<parcellation>.npy).
     """
 
     def __init__(
@@ -248,7 +252,7 @@ class GMVParcellatedLoader(FlexibleBIDSLoader):
         parcellation_str,
         subset_participants=None,
         load_atrophy_rates=False,
-        naming="legacy",
+        naming="conventions",
     ):
         # We initialize with templates root_dir but will change the dir_to_load
         # attribute dynamically when scanning the data.

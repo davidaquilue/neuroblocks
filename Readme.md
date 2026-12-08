@@ -18,9 +18,9 @@ These are straightforward, will be further documented as the pipeline grows.
   [neuroimaging data conventions](docs/neuroimaging_data_conventions.md)
 - `data_gathering`: 
 - `data_preparation`: 
-- `derivatives`: provenance (`dataset_description.json`, `parameters.json`),
-  `status.tsv` and renaming helpers for the derivative folders written by the
-  preprocessing pipelines
+- `derivatives`: provenance (`dataset_description.json`, `parameters.json`) and
+  `status.tsv` helpers for the derivative folders written by the preprocessing
+  pipelines
 - `feature_extraction`:
 - `plotting`:
 - `atlasses`: Contains a series of atlases images for different useful parcellations that we will 

@@ -14,9 +14,13 @@ path management and computation of results.
 
 These are straightforward, will be further documented as the pipeline grows.
 
+- `bids_utils`: participants tables and file names following the
+  [neuroimaging data conventions](docs/neuroimaging_data_conventions.md)
 - `data_gathering`: 
 - `data_preparation`: 
-- `pipelines`:  
+- `derivatives`: provenance (`dataset_description.json`, `parameters.json`) and
+  `status.tsv` helpers for the derivative folders written by the preprocessing
+  pipelines
 - `feature_extraction`:
 - `plotting`:
 - `atlasses`: Contains a series of atlases images for different useful parcellations that we will 
@@ -41,7 +45,10 @@ PET SUVR computation.
 
 Documentation
 --------------
-Attach additional information
+- [Neuroimaging data conventions](docs/neuroimaging_data_conventions.md): the shared
+  contract (names, derivative folders, arrays, tables, versioning) of the
+  preprocessing pipelines, the dataset releases and the `neuroblocks` code that reads
+  their outputs.
 
 
 Technical details

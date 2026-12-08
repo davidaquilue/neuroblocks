@@ -1,11 +1,22 @@
 """
 Functions to load parcellated data from ADNI.
+
+Every loader reads the key-value names of docs/neuroimaging_data_conventions.md
+(naming="conventions", default) or the old positional file names
+(naming="legacy", for derivatives that have not been renamed).
 """
 
 import re
 import warnings
-from .loader import FlexibleBIDSLoader, load_numpy_data_to_leaves
+from pathlib import Path
+
+from .loader import FlexibleBIDSLoader, conventions_pattern, load_numpy_data_to_leaves
 from ..feature_extraction.bold_features import compute_fc
+
+
+def _check_naming(naming):
+    if naming not in ("legacy", "conventions"):
+        raise ValueError(f"naming must be 'legacy' or 'conventions', got {naming!r}.")
 
 
 class PETParcellatedLoader(FlexibleBIDSLoader):
@@ -19,6 +30,11 @@ class PETParcellatedLoader(FlexibleBIDSLoader):
         If True, expects filenames with "_CL.npy" suffix.
     :param subset_participants (list or None): Optional list of participant IDs to limit
         the data loading to a subset.
+    :param naming (str): "conventions" (default,
+        sub-X_ses-Y_trc-Z_atlas-<parcellation>[_desc-<desc>]_meas-<CL|SUVR>.npy) or
+        "legacy" (sub-X_ses-Y_trc-Z_pet_<parcellation>[_CL].npy).
+    :param desc (str or None): Only for naming="conventions": processing variant (e.g.
+        'pvc'). Must be given if the files have a desc entity.
     """
 
     def __init__(
@@ -27,10 +43,19 @@ class PETParcellatedLoader(FlexibleBIDSLoader):
         parcellation_str,
         in_centiloid=False,
         subset_participants=None,
+        naming="conventions",
+        desc=None,
     ):
         super().__init__(dir_to_load, subset_participants=subset_participants)
         self.parcellation_str = parcellation_str
         self.in_centiloid = in_centiloid
+        _check_naming(naming)
+        if naming == "conventions":
+            self.modality = "pet"
+            meas = "CL" if in_centiloid else "SUVR"
+            entities = {"atlas": parcellation_str, "desc": desc, "meas": meas}
+            self.pattern = re.compile(conventions_pattern(entities, capture=("trc",)))
+            return
         pet_re = r"sub-(?P<sub>[^_]+)_ses-(?P<ses>[^_]+)(?:_trc-(?P<tracer>[^_]+))?_(?P<modality>pet)_"
         if in_centiloid:
             self.pattern = re.compile(pet_re + self.parcellation_str + r"_CL\.npy")
@@ -102,9 +127,11 @@ class BOLDParcellatedLoader(FlexibleBIDSLoader):
         used in preprocessing (e.g., 'AAL', 'Schaefer').
     :param subset_participants (list or None): Optional list of participant IDs to limit
         the data loading to a subset.
-    :param prepro_prefix (str): string containing the prefix of the preprocessing
-        steps undertaken by conn, defaults to "dswar" (coregistered, aligned,
-        warped, smoothed, denoised).
+    :param naming (str): "conventions" (default,
+        sub-X_ses-Y_task-rest_atlas-<parcellation>[_desc-<desc>]_meas-timeseries.npy)
+        or "legacy" (sub-X_ses-Y_task-rest_bold_<parcellation>.npy).
+    :param desc (str or None): Only for naming="conventions": processing variant (e.g.
+        'denoisedbp'). Must be given if the files have a desc entity.
     """
 
     def __init__(
@@ -112,12 +139,24 @@ class BOLDParcellatedLoader(FlexibleBIDSLoader):
         dir_to_load,
         parcellation_str,
         subset_participants=None,
+        naming="conventions",
+        desc=None,
     ):
         super().__init__(dir_to_load, subset_participants=subset_participants)
         self.parcellation_str = parcellation_str
+        _check_naming(naming)
+        if naming == "conventions":
+            self.modality = "bold"
+            entities = {
+                "task": "rest",
+                "atlas": parcellation_str,
+                "desc": desc,
+                "meas": "timeseries",
+            }
+            self.pattern = re.compile(conventions_pattern(entities))
+            return
         bold_re = r"sub-(?P<sub>[^_]+)_ses-(?P<ses>[^_]+)_task-rest_(?P<modality>bold)_"
         self.pattern = re.compile(bold_re + self.parcellation_str + r".npy")
-
 
     def get_parcellated_data(self):
         # Performs a scan of the data, and then goes over all the obtained paths and
@@ -190,15 +229,20 @@ class GMVParcellatedLoader(FlexibleBIDSLoader):
      the parcellated data.
 
     :param template_names (iterable of str): template_names for which we will look for
-    parcellated data.
-    :param templates_root_dir (Path): Path to the directory containing the directories .
+    parcellated data (with naming="conventions": values of the tpl entity).
+    :param templates_root_dir (Path): Path to the directory containing the directories
+        of the templates (with naming="conventions": any directory containing the
+        files, as the template is read from the file names).
     :param parcellation_str (str): A string identifier for the parcellation scheme
         used in preprocessing (e.g., 'Schaefer400', 'Glasser').
     :param subset_participants (list or None): Optional list of participant IDs to limit
         the data loading to a subset.
     :param load_atrophy_rates (bool): Whether to load the atrophy rates (Gray
     Matter Volume Annualized Percentage Change, GMvolAPC). Only one per individual,
-    in ses-avg.
+    in ses-avg (ses-longitudinal with naming="conventions").
+    :param naming (str): "conventions" (default,
+        sub-X_ses-Y_atlas-<parcellation>_tpl-<template>_meas-<GMV|GMVAPC>.npy) or
+        "legacy" (sub-X_ses-Y_GMvol[APC]_<parcellation>.npy).
     """
 
     def __init__(
@@ -208,24 +252,39 @@ class GMVParcellatedLoader(FlexibleBIDSLoader):
         parcellation_str,
         subset_participants=None,
         load_atrophy_rates=False,
+        naming="conventions",
     ):
         # We initialize with templates root_dir but will change the dir_to_load
         # attribute dynamically when scanning the data.
         super().__init__(templates_root_dir, subset_participants=subset_participants)
         self.parcellation_str = parcellation_str
+        self.templates_root_dir = templates_root_dir
+        self.template_names = template_names
+        self.modality = "GMvolAPC" if load_atrophy_rates else "GMvol"
+        _check_naming(naming)
+        self.naming = naming
+        if naming == "conventions":
+            meas = "GMVAPC" if load_atrophy_rates else "GMV"
+            entities = {"atlas": parcellation_str, "tpl": template_names, "meas": meas}
+            self.pattern = re.compile(conventions_pattern(entities))
+            return
         if load_atrophy_rates:
             gmv_re = r"sub-(?P<sub>[^_]+)_ses-(?P<ses>[^_]+)_(?P<modality>GMvolAPC)_"
         else:
             gmv_re = r"sub-(?P<sub>[^_]+)_ses-(?P<ses>[^_]+)_(?P<modality>GMvol)_"
         self.pattern = re.compile(gmv_re + self.parcellation_str + r".npy")
-        self.templates_root_dir = templates_root_dir
-        self.template_names = template_names
 
     def get_parcellated_data(self):
         # Performs a scan of the data, and then goes over all the obtained paths and
         # loads the parcellated data in numpy format.
-        for template in self.template_names:
-            self.dir_to_load = self.templates_root_dir / template
+        if self.naming == "conventions":  # The template is in the file names
+            dirs = [Path(self.templates_root_dir)]
+        else:
+            dirs = [
+                self.templates_root_dir / template for template in self.template_names
+            ]
+        for dir_to_load in dirs:
+            self.dir_to_load = dir_to_load
             self._scan()
             load_numpy_data_to_leaves(self.data)
         return self.data
@@ -247,7 +306,7 @@ class GMVParcellatedLoader(FlexibleBIDSLoader):
 
             # Directly load the available sessions
             for session in sessions:
-                gmvol_data = sessions.get(session, {}).get("GMvol", {})
+                gmvol_data = sessions.get(session, {}).get(self.modality, {})
                 if not isinstance(gmvol_data.get("data"), type(None)):
                     simple_dict[subject][session] = gmvol_data.get("data")
                 else:  # Do not add the session to the subject

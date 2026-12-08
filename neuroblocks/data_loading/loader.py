@@ -13,6 +13,8 @@ import pandas as pd
 from pathlib import Path
 from collections import defaultdict
 
+from ..bids_utils.naming import ENTITY_ORDER
+
 # Preset regex patterns for common BIDS modalities
 PRESETS = {
     "t1w": r"sub-(?P<sub>[^_]+)_ses-(?P<ses>[^_]+)_(?P<modality>T1w).*\.nii(\.gz)?",
@@ -38,6 +40,34 @@ def load_numpy_data_to_leaves(d):
             else:
                 # Otherwise, keep traversing
                 load_numpy_data_to_leaves(value)
+
+
+def conventions_pattern(entities, capture=(), extension=".npy"):
+    """
+    Regex matching file names that follow docs/neuroimaging_data_conventions.md with
+    exactly the given entities, e.g. for
+    sub-X_ses-Y_trc-Z_atlas-Schaefer400_desc-pvc_meas-CL.npy:
+        conventions_pattern({"atlas": "Schaefer400", "desc": "pvc", "meas": "CL"},
+                            capture=("trc",))
+
+    :param entities: dict {entity: value}. Value: str, iterable of accepted str, or
+        None (the entity must be absent).
+    :param capture: entities whose value is captured (any value). "sub" and "ses" are
+        always captured; "trc" is captured as the "tracer" group.
+    :param extension: str, file extension.
+    :return: str, regex with named groups "sub", "ses" (and "tracer").
+    """
+    group_names = {"sub": "sub", "ses": "ses", "trc": "tracer"}
+    captured = {"sub", "ses", *capture}
+    parts = []
+    for key in ENTITY_ORDER:
+        if key in captured:
+            parts.append(f"{key}-(?P<{group_names.get(key, key)}>[a-zA-Z0-9]+)")
+        elif entities.get(key) is not None:
+            values = entities[key]
+            values = [values] if isinstance(values, str) else list(values)
+            parts.append(f"{key}-(?:{'|'.join(re.escape(v) for v in values)})")
+    return "^" + "_".join(parts) + re.escape(extension) + "$"
 
 
 class FlexibleBIDSLoader:
@@ -73,14 +103,19 @@ class FlexibleBIDSLoader:
         else:
             self.pattern = re.compile(pattern)
 
+        # Modality key used when the pattern has no "modality" group
+        self.modality = "unknown"
+
     def _scan(self):
         """
         Scan a directory recursively and extract matching file info.
         """
+        n_matches = 0
         for file in self.dir_to_load.rglob("*"):
             match = self.pattern.search(file.name)
             if not match:
                 continue
+            n_matches += 1
 
             info = match.groupdict()
             # Pseudocode inside your _scan method after matching:
@@ -90,7 +125,7 @@ class FlexibleBIDSLoader:
                 if sub not in self.subset_participants:  # And sub not in list
                     continue  # skip this file
             ses = info.get("ses", "unknown")
-            modality = info.get("modality", "unknown")
+            modality = info.get("modality") or self.modality
             tracer = info.get("tracer")  # might be None if missing
 
             if modality == "pet" and tracer:
@@ -101,6 +136,13 @@ class FlexibleBIDSLoader:
             else:
                 # store as usual
                 self.data[sub][ses][modality] = {"path": str(file)}
+
+        if n_matches == 0:  # e.g. renamed files read with the wrong naming
+            warnings.warn(
+                f"No files in {self.dir_to_load} match the pattern "
+                f"{self.pattern.pattern}",
+                stacklevel=3,
+            )
 
     def get_paths(self):
         """

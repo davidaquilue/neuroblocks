@@ -1,0 +1,81 @@
+index	name	hemisphere	network
+1	left caudal anterior cingulate	L	n/a
+2	left caudal middle frontal	L	n/a
+3	left cuneus	L	n/a
+4	left entorhinal	L	n/a
+5	left fusiform	L	n/a
+6	left inferior parietal	L	n/a
+7	left inferior temporal	L	n/a
+8	left isthmus cingulate	L	n/a
+9	left lateral occipital	L	n/a
+10	left lateral orbitofrontal	L	n/a
+11	left lingual	L	n/a
+12	left medial orbitofrontal	L	n/a
+13	left middle temporal	L	n/a
+14	left parahippocampal	L	n/a
+15	left paracentral	L	n/a
+16	left pars opercularis	L	n/a
+17	left pars orbitalis	L	n/a
+18	left pars triangularis	L	n/a
+19	left pericalcarine	L	n/a
+20	left postcentral	L	n/a
+21	left posterior cingulate	L	n/a
+22	left precentral	L	n/a
+23	left precuneus	L	n/a
+24	left rostral anterior cingulate	L	n/a
+25	left rostral middle frontal	L	n/a
+26	left superior frontal	L	n/a
+27	left superior parietal	L	n/a
+28	left superior temporal	L	n/a
+29	left supramarginal	L	n/a
+30	left transverse temporal	L	n/a
+31	left insula	L	n/a
+32	left thalamus	L	n/a
+33	left nucleus accumbens	L	n/a
+34	left caudate	L	n/a
+35	left putamen	L	n/a
+36	left gpe	L	n/a
+37	left gpi	L	n/a
+38	left stn	L	n/a
+39	left amygdala	L	n/a
+40	left hippocampus	L	n/a
+41	right hippocampus	R	n/a
+42	right amygdala	R	n/a
+43	right stn	R	n/a
+44	right gpi	R	n/a
+45	right gpe	R	n/a
+46	right putamen	R	n/a
+47	right caudate	R	n/a
+48	right nucleus accumbens	R	n/a
+49	right thalamus	R	n/a
+50	right insula	R	n/a
+51	right transverse temporal	R	n/a
+52	right supramarginal	R	n/a
+53	right superior temporal	R	n/a
+54	right superior parietal	R	n/a
+55	right superior frontal	R	n/a
+56	right rostral middle frontal	R	n/a
+57	right rostral anterior cingulate	R	n/a
+58	right precuneus	R	n/a
+59	right precentral	R	n/a
+60	right posterior cingulate	R	n/a
+61	right postcentral	R	n/a
+62	right pericalcarine	R	n/a
+63	right pars triangularis	R	n/a
+64	right pars orbitalis	R	n/a
+65	right pars opercularis	R	n/a
+66	right paracentral	R	n/a
+67	right parahippocampal	R	n/a
+68	right middle temporal	R	n/a
+69	right medial orbitofrontal	R	n/a
+70	right lingual	R	n/a
+71	right lateral orbitofrontal	R	n/a
+72	right lateral occipital	R	n/a
+73	right isthmus cingulate	R	n/a
+74	right inferior temporal	R	n/a
+75	right inferior parietal	R	n/a
+76	right fusiform	R	n/a
+77	right entorhinal	R	n/a
+78	right cuneus	R	n/a
+79	right caudal middle frontal	R	n/a
+80	right caudal anterior cingulate	R	n/a

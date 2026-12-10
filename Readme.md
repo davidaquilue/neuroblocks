@@ -34,9 +34,12 @@ the scripts used to compute and analyze results in different studies.
 ### Included atlasses
 
 Currently implemented parcellations are the following:
-- SchaeferN (N=100, 200, 400, 1000)
+- SchaeferN (N=100, 200, 400, 600, 1000)
 - Glasser
 - DBS80
+
+Each of them has atlas label files (ROI names, hemisphere, network, source and
+reference) in `neuroblocks/atlases/dseg/`, see `neuroblocks/atlases/readme.md`.
 
 Additionally, it includes other types of masks that may be useful for further work 
 such as Cortical ROI masks for Centiloid value computation or cerebellar masks for 

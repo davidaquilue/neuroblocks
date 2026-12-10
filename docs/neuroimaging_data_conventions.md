@@ -1,14 +1,15 @@
 # Neuroimaging Data Conventions
 
-Version 0.2 (2026-12-08)
+Version 0.3 (2026-12-09)
 
 Shared conventions for describing neuroimaging outputs. They apply to:
 
 - the preprocessing pipelines (fMRI, PET, VBM), which write derivative folders;
 - the dataset releases, which are built from those derivatives;
 - the `neuroblocks` code that writes or reads these outputs
-  (`neuroblocks.derivatives`, `neuroblocks.bids_utils.naming` and the parcellated
-  data loaders in `neuroblocks.data_loading`).
+  (`neuroblocks.derivatives`, `neuroblocks.bids_utils.naming`, the atlas label
+  files in `neuroblocks.atlases` and the parcellated data loaders in
+  `neuroblocks.data_loading`).
 
 The rest of `neuroblocks` (EEG, statistics, plotting...) is out of scope.
 
@@ -79,11 +80,13 @@ flowchart LR
     style MAIN fill:none,stroke:none
 ```
 
-Scope of version 0.2:
+Scope of version 0.3:
 
-- **DONE IN THIS VERSION** for the fMRI and PET pipelines: the derivative folder 
+- **DONE IN VERSION 0.2** for the fMRI and PET pipelines: the derivative folder 
   contract
   (section 3): `dataset_description.json`, `parameters.json` and `status.tsv`.
+- **DONE IN THIS VERSION**: the atlas label files (4.1) of every atlas used by the
+  pipelines, shipped with `neuroblocks` (7.4).
 - **Required for new code** and for the dataset releases: names and variants
   (section 2), arrays and tables (sections 4-5), variants in releases (6.1).
 - **Existing derivatives are renamed in place** to the names of section 2, by a
@@ -303,17 +306,62 @@ exist). The same status step is run on existing derivatives to create their
 
 ### 4.1 Atlas label files
 
-`atlases/atlas-<name>_dseg.tsv`, one row per ROI in array order:
+`neuroblocks` is the single source of atlases. For every atlas in
+`neuroblocks.atlases.ATLAS_NAMES` (`Schaefer100`, `Schaefer200`, `Schaefer400`,
+`Schaefer600`, `Schaefer1000`, `Glasser`, `DBS80`) it ships three files in
+`neuroblocks/atlases/dseg/`, which releases copy to their `atlases/` folder:
+
+```
+atlas-<name>_dseg.tsv      # one row per ROI, in array order
+atlas-<name>_dseg.json     # description, space, source, reference, license
+atlas-<name>_dseg.nii.gz   # the atlas image used by the pipelines
+```
+
+`atlas-<name>_dseg.tsv` is a table (section 5: UTF-8, tab-separated, `n/a` for
+missing values) with one row per ROI, ordered by `index`:
 
 | Column | Meaning |
 |---|---|
 | `index` | label value in the atlas image |
-| `name` | ROI name |
+| `name` | ROI name, unique |
 | `hemisphere` | `L`, `R` or `n/a` |
 | `network` | e.g. Yeo network, or `n/a` |
 
-plus `atlases/atlas-<name>_dseg.json` with the source, reference, space and
-image file of the atlas. `neuroblocks` is the single source of atlases.
+`index` is exactly `1..N` and equal to the non-zero labels of the image. Element
+`i` of every parcellated array (section 4) is the ROI with index `i + 1`, i.e. row
+`i` of the TSV.
+
+`atlas-<name>_dseg.json`:
+
+```json
+{
+  "Name": "Schaefer2018 400 parcels, 7 networks",
+  "Description": "Schaefer 2018 local-global cortical parcellation, ...",
+  "NumberOfROIs": 400,
+  "Space": "MNI152NLin6Asym",
+  "Resolution": "2 mm isotropic",
+  "Image": "atlas-Schaefer400_dseg.nii.gz",
+  "ROIOrder": "row i of the TSV is element i of the parcellated arrays (label i + 1 in the image)",
+  "Columns": {"index": "...", "name": "...", "hemisphere": "...", "network": "..."},
+  "Source": "nilearn 0.12.0, nilearn.datasets.fetch_atlas_schaefer_2018(n_rois=400, resolution_mm=2); Schaefer label version v0.14.3-Update_Yeo2011_Schaefer2018_labelname (CBIG repository): https://...",
+  "Reference": "Schaefer A, Kong R, ... (2018). ... Cerebral Cortex, 28(9), 3095-3114. doi:10.1093/cercor/bhx179",
+  "License": "MIT (CBIG repository, https://github.com/ThomasYeoLab/CBIG)"
+}
+```
+
+The image is a byte-identical copy of the one used by the parcellation code
+(`neuroblocks.data_preparation.parcellation_tools.get_parcellation_nifti`). The
+labels come from:
+
+| Atlas | Image | `name` | `hemisphere` | `network` |
+|---|---|---|---|---|
+| `Schaefer<N>` | `nilearn.datasets.fetch_atlas_schaefer_2018(n_rois=N, resolution_mm=2)`: 7 networks, FSL MNI152 (`MNI152NLin6Asym`), 2 mm | nilearn label without `7Networks_`, e.g. `LH_Vis_1` | `LH`/`RH` | field after the hemisphere, e.g. `Vis` |
+| `Glasser` | `atlases/Glasser/glasser_MNI152NLin6Asym_labels_p20.nii.gz`, 1 mm | `lh.HCP-MMP1.annot` (labels 1-180, annot order) and `rh.HCP-MMP1.annot` (label 180 + k = rh index k), without `_ROI`, e.g. `L_V1` | `L_`/`R_` prefix | `n/a` |
+| `DBS80` | `atlases/DBS80/dbs80symm_2mm.nii.gz`, 2 mm | `atlases/DBS80/dbs80symm_labels.txt`, e.g. `left caudal anterior cingulate` | `left`/`right` prefix | `n/a` |
+
+The files are written by a script (7.4) and never edited by hand. Changing the
+image, names or order of an atlas changes the meaning of the parcellated arrays,
+an incompatible change of the outputs (MAJOR, section 6).
 
 ---
 
@@ -501,9 +549,43 @@ by default (`naming="conventions"`):
 - Derivatives that have not been renamed are read with `naming="legacy"` (the old
   positional names). The loaded data has the same structure in both modes.
 
+### 7.4 Atlases: `neuroblocks.atlases`
+
+```python
+ATLAS_NAMES = ["Schaefer100", "Schaefer200", "Schaefer400", "Schaefer600",
+               "Schaefer1000", "Glasser", "DBS80"]
+
+get_atlas_files(name) -> dict[str, Path]
+```
+
+- `get_atlas_files` returns the paths of the label files of an atlas (4.1) for the
+  keys `"tsv"`, `"json"` and `"image"`. It raises a `ValueError` listing
+  `ATLAS_NAMES` for an unknown name, and a `FileNotFoundError` if a file is
+  missing. The files are installed with the package.
+- The files are written by `neuroblocks/atlases/scripts/make_dseg_files.py`. It
+  needs `nibabel`, `nilearn` and `neuromaps`, and is run from the repository root,
+  in the environment (and nilearn cache) used by the pipelines:
+  `python -m neuroblocks.atlases.scripts.make_dseg_files [ATLAS ...]`. Before
+  writing, it checks that `index` is `1..N` and equal to the labels of the image.
+  Re-running it gives the same files.
+
+```python
+import pandas as pd
+from neuroblocks.atlases import get_atlas_files
+
+files = get_atlas_files("Schaefer400")
+labels = pd.read_csv(files["tsv"], sep="\t")  # row i <-> element i of the arrays
+```
+
 ---
 
 ## Changes
+
+- 0.3 (2026-12-09): atlas label files (4.1) for every atlas in `ATLAS_NAMES`,
+  shipped in `neuroblocks/atlases/dseg/`: TSV columns and format, `index` exactly
+  `1..N` (it fixes the array order), JSON fields, byte-identical image, and the
+  source of the labels of each atlas. `neuroblocks.atlases.get_atlas_files` and
+  the generator script (7.4).
 
 - 0.2 (2026-12-08): existing derivatives are renamed in place by a migration
   script in each pipeline repository (no renaming helper in `neuroblocks`), and

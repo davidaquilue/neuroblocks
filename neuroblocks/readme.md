@@ -5,6 +5,11 @@
 
 Contents
 ------------
+### `atlases`
+Atlas images, masks and the atlas label files (`dseg/`, `get_atlas_files`) of the
+[neuroimaging data conventions](../docs/neuroimaging_data_conventions.md) (see
+`atlases/readme.md`).
+
 ### `data_gathering`
 
 ### `data_preparation` 

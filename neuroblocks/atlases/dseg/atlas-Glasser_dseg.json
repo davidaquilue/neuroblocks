@@ -1,0 +1,18 @@
+{
+  "Name": "HCP-MMP1.0 (Glasser 2016)",
+  "Description": "HCP multi-modal cortical parcellation (HCP-MMP1.0), 180 ROIs per hemisphere, volumetric version in MNI152NLin6Asym. Labels 1-180 are the left hemisphere ROIs in lh.HCP-MMP1.annot order, labels 181-360 the right hemisphere ROIs in rh.HCP-MMP1.annot order",
+  "NumberOfROIs": 360,
+  "Space": "MNI152NLin6Asym",
+  "Resolution": "1 mm isotropic",
+  "Image": "atlas-Glasser_dseg.nii.gz",
+  "ROIOrder": "row i of the TSV is element i of the parcellated arrays (label i + 1 in the image)",
+  "Columns": {
+    "index": "Label value of the ROI in the atlas image (1..N)",
+    "name": "ROI name",
+    "hemisphere": "Hemisphere of the ROI: L (left), R (right) or n/a",
+    "network": "n/a for every ROI (no network assignment)"
+  },
+  "Source": "neuroblocks repository: atlases/Glasser/glasser_MNI152NLin6Asym_labels_p20.nii.gz (original download source not recorded); ROI names from atlases/Glasser/lh.HCP-MMP1.annot and rh.HCP-MMP1.annot",
+  "Reference": "Glasser MF, Coalson TS, Robinson EC, Hacker CD, Harwell J, Yacoub E, Ugurbil K, Andersson J, Beckmann CF, Jenkinson M, Smith SM, Van Essen DC (2016). A multi-modal parcellation of human cerebral cortex. Nature, 536(7615), 171-178. doi:10.1038/nature18933",
+  "License": "HCP-MMP1.0: Human Connectome Project Open Access Data Use Terms; terms of the volumetric MNI152NLin6Asym version not recorded"
+}

@@ -1,0 +1,18 @@
+{
+  "Name": "DBS80",
+  "Description": "DBS80 symmetric parcellation: 40 ROIs per hemisphere, 31 cortical (Desikan-Killiany regions and insula) and 9 subcortical (thalamus, nucleus accumbens, caudate, putamen, GPe, GPi, STN, amygdala, hippocampus). Labels 1-40 are the left hemisphere, labels 41-80 the right hemisphere in reverse order",
+  "NumberOfROIs": 80,
+  "Space": "MNI152NLin6Asym",
+  "Resolution": "2 mm isotropic",
+  "Image": "atlas-DBS80_dseg.nii.gz",
+  "ROIOrder": "row i of the TSV is element i of the parcellated arrays (label i + 1 in the image)",
+  "Columns": {
+    "index": "Label value of the ROI in the atlas image (1..N)",
+    "name": "ROI name",
+    "hemisphere": "Hemisphere of the ROI: L (left), R (right) or n/a",
+    "network": "n/a for every ROI (no network assignment)"
+  },
+  "Source": "neuroblocks repository: atlases/DBS80/dbs80symm_2mm.nii.gz and dbs80symm_labels.txt (original source not recorded)",
+  "Reference": "n/a (not recorded when the atlas was added to neuroblocks)",
+  "License": "n/a (not recorded when the atlas was added to neuroblocks)"
+}

@@ -1,0 +1,3 @@
+# Atlas label files: same bytes on every platform
+neuroblocks/atlases/dseg/*.tsv text eol=lf
+neuroblocks/atlases/dseg/*.json text eol=lf

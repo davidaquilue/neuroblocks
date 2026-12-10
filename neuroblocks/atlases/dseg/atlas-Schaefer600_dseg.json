@@ -1,0 +1,18 @@
+{
+  "Name": "Schaefer2018 600 parcels, 7 networks",
+  "Description": "Schaefer 2018 local-global cortical parcellation, 600 parcels assigned to the 7 Yeo networks, volumetric version in FSL MNI152 space (2 mm)",
+  "NumberOfROIs": 600,
+  "Space": "MNI152NLin6Asym",
+  "Resolution": "2 mm isotropic",
+  "Image": "atlas-Schaefer600_dseg.nii.gz",
+  "ROIOrder": "row i of the TSV is element i of the parcellated arrays (label i + 1 in the image)",
+  "Columns": {
+    "index": "Label value of the ROI in the atlas image (1..N)",
+    "name": "ROI name",
+    "hemisphere": "Hemisphere of the ROI: L (left), R (right) or n/a",
+    "network": "Yeo 7-network assignment of the ROI (Vis, SomMot, DorsAttn, SalVentAttn, Limbic, Cont, Default)"
+  },
+  "Source": "nilearn 0.12.0, nilearn.datasets.fetch_atlas_schaefer_2018(n_rois=600, resolution_mm=2); Schaefer label version v0.14.3-Update_Yeo2011_Schaefer2018_labelname (CBIG repository): https://raw.githubusercontent.com/ThomasYeoLab/CBIG/v0.14.3-Update_Yeo2011_Schaefer2018_labelname/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/MNI/Schaefer2018_600Parcels_7Networks_order_FSLMNI152_2mm.nii.gz",
+  "Reference": "Schaefer A, Kong R, Gordon EM, Laumann TO, Zuo XN, Holmes AJ, Eickhoff SB, Yeo BTT (2018). Local-Global Parcellation of the Human Cerebral Cortex from Intrinsic Functional Connectivity MRI. Cerebral Cortex, 28(9), 3095-3114. doi:10.1093/cercor/bhx179",
+  "License": "MIT (CBIG repository, https://github.com/ThomasYeoLab/CBIG)"
+}

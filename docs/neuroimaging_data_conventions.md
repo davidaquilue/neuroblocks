@@ -1,6 +1,6 @@
 # Neuroimaging Data Conventions
 
-Version 0.3 (2026-12-09)
+Version 0.4 (2026-12-11)
 
 Shared conventions for describing neuroimaging outputs. They apply to:
 
@@ -80,13 +80,15 @@ flowchart LR
     style MAIN fill:none,stroke:none
 ```
 
-Scope of version 0.3:
+Scope of version 0.4:
 
 - **DONE IN VERSION 0.2** for the fMRI and PET pipelines: the derivative folder 
   contract
   (section 3): `dataset_description.json`, `parameters.json` and `status.tsv`.
-- **DONE IN THIS VERSION**: the atlas label files (4.1) of every atlas used by the
+- **DONE IN VERSION 0.3**: the atlas label files (4.1) of every atlas used by the
   pipelines, shipped with `neuroblocks` (7.4).
+- **DONE IN THIS VERSION**: the sidecars of dataset releases (4, 6.1), as written
+  by the release builder of `dataset-releases`.
 - **Required for new code** and for the dataset releases: names and variants
   (section 2), arrays and tables (sections 4-5), variants in releases (6.1).
 - **Existing derivatives are renamed in place** to the names of section 2, by a
@@ -284,8 +286,8 @@ exist). The same status step is run on existing derivatives to create their
   NaN ROIs keeps its shape, and the sidecar of its file type states why NaNs can
   appear (e.g. "ROIs with too little grey matter after PVC are NaN").
 - One sidecar JSON per file type describes all matching files (BIDS
-  inheritance): same entities without `sub`/`ses`, at the derivative (or release)
-  root, e.g. `atlas-Schaefer400_desc-pvc_meas-CL.json`:
+  inheritance): same entities without `sub`/`ses`, at the derivative root, e.g.
+  `atlas-Schaefer400_desc-pvc_meas-CL.json` (for releases, see below):
 
 ```json
 {
@@ -303,6 +305,20 @@ exist). The same status step is run on existing derivatives to create their
 - Sidecars of derived measures MUST state how they were derived when this depends
   on another entity. For example, the SUVR-to-Centiloid conversion is
   tracer-specific: the `meas-CL` sidecar states the equation used for each `trc`.
+
+In **dataset releases**, sidecars are not at the release root but in
+`sidecars/<derivative>/`, the folder of the derivative they come from, so that the root
+only holds the dataset files (description, README, tables). A release sidecar is named by
+the entities of its file type without `sub`, `ses` and `atlas`, e.g.
+`sidecars/abeta_wc_pvc/trc-18FAV45_desc-pvc_meas-CL.json`, and describes that file type for
+every atlas: its `Atlas` field is `atlases/atlas-<atlas>_dseg.tsv`, where `<atlas>` is the
+atlas entity of the file, and `Atlases` lists the atlases it applies to. When the sidecars
+of a file type differ between atlases, one sidecar per atlas is kept (with `atlas` in its
+name). Tracer-specific fields are kept for the tracer of the file type only.
+
+Because the sidecars are no longer found by the BIDS inheritance principle, the release
+availability table gives the sidecar of every file (`sidecar` column, path relative to the
+release root).
 
 ### 4.1 Atlas label files
 
@@ -398,7 +414,8 @@ processing choices (PVC or not, template, tracer, measure) without a new release
   variant; the other configured variants are copied whenever they exist.
 - The release contains a per-session availability table, built by scanning the
   derivatives (file names parsed with `parse_name`), that records which variants
-  exist for each session and the number of NaN ROIs in each file. NaN counts are
+  exist for each session, the number of NaN ROIs in each file and the sidecar that
+  describes it (4). NaN counts are
   per file, not per session, because they depend on the atlas.
 - The release configuration sets a NaN policy per variant: `keep` (the file is
   copied with its NaNs and listed in the availability table) or `drop_file` (the
@@ -581,6 +598,8 @@ labels = pd.read_csv(files["tsv"], sep="\t")  # row i <-> element i of the array
 
 ## Changes
 
+- 0.4 (2026-12-11): release sidecars are in `sidecars/<derivative>/`, merged across
+  atlases, and listed in the availability table (4, 6.1).
 - 0.3 (2026-12-09): atlas label files (4.1) for every atlas in `ATLAS_NAMES`,
   shipped in `neuroblocks/atlases/dseg/`: TSV columns and format, `index` exactly
   `1..N` (it fixes the array order), JSON fields, byte-identical image, and the
